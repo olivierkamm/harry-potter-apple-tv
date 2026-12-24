@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Apple TV parts that need no Apple TV: the start menu (tvos/StartMenu.cs) on made-up installs and the DXT decoder
+       (Hp3/DxtDecode.cs). No game files. dotnet run -> 0 / 1. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <Compile Include="../../tvos/StartMenu.cs" Link="StartMenu.cs" />
+    <Compile Include="../../Hp3/DxtDecode.cs" Link="DxtDecode.cs" />
+    <Compile Include="../../packaging/InstallRoot.cs;../../packaging/GameLanguage.cs;../../packaging/ModOverlay.cs;../../packaging/ModInstall.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../HP1.Core/HP1.Core.csproj" />
+    <Reference Include="Eliot.UELib">
+      <HintPath>../../../HP1.Core/ThirdParty/Eliot.UELib.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

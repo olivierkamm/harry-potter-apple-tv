@@ -1,0 +1,79 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Windows: a GUI program, no console window next to the game (the run journal is a file, HPEngineData/logs). -->
+    <OutputType>WinExe</OutputType>
+    <TargetFramework Condition="'$(BuildForIos)' != 'true' and '$(BuildForTvos)' != 'true'">net11.0</TargetFramework>
+    <TargetFramework Condition="'$(BuildForIos)' == 'true'">net11.0-ios</TargetFramework>
+    <TargetFramework Condition="'$(BuildForTvos)' == 'true'">net11.0-tvos</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>HPEngine</RootNamespace>
+    <AssemblyName>HPEngine</AssemblyName>
+    <!-- Server GC (dynamic heap count, the .NET default for it): the ephemeral GC's near-fixed cost (marking through the
+         ~1 GB old generation's cards) is paid 8-30 times a minute instead of 200-420. Deck: GC pause 0.9-3.3 s/min ->
+         0.06-0.14 (HP1/HP2), 1.9 -> 0.4 (HP3) (DECISIONS 2026-12-21 "Server GC"). -->
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+    <!-- tvOS ends an app that passes its memory limit (2 GB on current boxes): the small workstation heap there. -->
+    <ServerGarbageCollection Condition="'$(BuildForTvos)' == 'true'">false</ServerGarbageCollection>
+    <TieredPGO>true</TieredPGO>
+    <!-- JIT ramp of a fresh process (audit/perf_core_ceiling_2026-11-03.md, "perf/jit"): precompiled code from the
+         first tick (composite R2R with the framework, publish only) and call counting from process start instead of
+         after 100 ms; dynamic PGO still tiers the hot code up. -->
+    <PublishReadyToRun Condition="'$(BuildForIos)' != 'true' and '$(BuildForTvos)' != 'true'">true</PublishReadyToRun>
+    <PublishReadyToRunComposite Condition="'$(BuildForIos)' != 'true' and '$(BuildForTvos)' != 'true'">true</PublishReadyToRunComposite>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(BuildForIos)' == 'true'">
+    <OutputType>Exe</OutputType>
+    <SupportedOSPlatformVersion>16.0</SupportedOSPlatformVersion>
+    <ApplicationId>org.hpengine.ios</ApplicationId>
+    <AppBundleManifest>ios/Info.plist</AppBundleManifest>
+    <!-- Preserve the runtime types and members inspected by the engine and its package reader. -->
+    <TrimMode>copy</TrimMode>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(BuildForTvos)' == 'true'">
+    <OutputType>Exe</OutputType>
+    <SupportedOSPlatformVersion>16.4</SupportedOSPlatformVersion>
+    <ApplicationId>org.hpengine.tvos</ApplicationId>
+    <AppBundleManifest>tvos/Info.plist</AppBundleManifest>
+    <AppIcon>AppIcon</AppIcon>
+    <TrimMode>copy</TrimMode>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(BuildForIos)' == 'true' or '$(BuildForTvos)' == 'true'">
+    <!-- TrimMode=copy alone still trims these on iOS (UELib's UPackage lost the constructor UnrealPackage.CreateObject
+         activates); rooting keeps every type and member of the engine, Core and the package reader. -->
+    <TrimmerRootAssembly Include="Eliot.UELib;HP1.Core;HPEngine" />
+  </ItemGroup>
+  <ItemGroup Condition="('$(BuildForIos)' == 'true' or '$(BuildForTvos)' == 'true') and Exists('$(SdlIosFramework)')">
+    <NativeReference Include="$(SdlIosFramework)" Kind="Framework" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(BuildForTvos)' != 'true'">
+    <!-- The Apple TV icon: the iOS SDK takes every asset catalog below the project. -->
+    <ImageAsset Remove="tvos/**" />
+  </ItemGroup>
+  <Target Name="CheckIosSdlFramework" BeforeTargets="PrepareForBuild"
+          Condition="('$(BuildForIos)' == 'true' or '$(BuildForTvos)' == 'true') and !Exists('$(SdlIosFramework)')">
+    <Error Text="Set SdlIosFramework to the absolute path to SDL3.xcframework. See docs/building.md." />
+  </Target>
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.Runtime.TieredCompilation.CallCountingDelayMs" Value="0" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Subsystem test projects are not part of the engine build. -->
+    <Compile Remove="tests/**" />
+    <None Remove="tests/**" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="ppy.SDL3-CS" Version="2026.1217.0" />
+    <ProjectReference Include="../HP1.Core/HP1.Core.csproj" />
+    <Reference Include="Eliot.UELib">
+      <HintPath>../HP1.Core/ThirdParty/Eliot.UELib.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Blobs of shaders/build.sh from shaders/classic.hlsl; resource name — HPEngine.shaders.<file>. -->
+    <EmbeddedResource Include="shaders/classic.*.spv;shaders/classic.*.dxil;shaders/classic.*.msl" LogicalName="HPEngine.shaders.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Hud/shaders/hud.*.spv;Hud/shaders/hud.*.dxil;Hud/shaders/hud.*.msl" LogicalName="HPEngine.shaders.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Hp3/shaders/ue2ff.*.spv;Hp3/shaders/ue2ff.*.dxil;Hp3/shaders/ue2ff.*.msl;Hp3/shaders/ue2gamma.*.spv;Hp3/shaders/ue2gamma.*.dxil;Hp3/shaders/ue2gamma.*.msl;Hp3/shaders/ue2gather.*.spv;Hp3/shaders/ue2gather.*.dxil;Hp3/shaders/ue2gather.*.msl" LogicalName="HPEngine.shaders.%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

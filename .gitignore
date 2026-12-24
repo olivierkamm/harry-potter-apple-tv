@@ -1,0 +1,10 @@
+# Build output; game files never belong here.
+.artifacts/
+bin/
+obj/
+.DS_Store
+*.user
+.vs/
+.idea/
+xcuserdata/
+hpengine/ios/Signing.local.xcconfig
