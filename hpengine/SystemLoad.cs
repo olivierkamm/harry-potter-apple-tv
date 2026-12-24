@@ -6,6 +6,9 @@ using System.Runtime.InteropServices;
 
 namespace HPEngine
 {
+#if TVOS
+    static class SystemLoad { public static void Start() { } }   // tvOS has no IOKit: a DllImport of it alone fails the link
+#else
     static class SystemLoad
     {
         const int EverySeconds = 10;
@@ -15,7 +18,7 @@ namespace HPEngine
 
         public static void Start()
         {
-            if (_timer is not null || OperatingSystem.IsIOS() || OperatingSystem.IsTvOS()) return;
+            if (_timer is not null || OperatingSystem.IsIOS()) return;
             try { _cpu = Cpu(); _own = OwnSeconds(); _at = System.Diagnostics.Stopwatch.GetTimestamp(); }
             catch (Exception e) { Console.WriteLine($"[Machine] not available: {e.GetType().Name}"); return; }
             _timer = new Timer(_ => Line(), null, EverySeconds * 1000, Timeout.Infinite);
@@ -116,4 +119,5 @@ namespace HPEngine
             static IntPtr Name(string s) => CFStringCreateWithCString(IntPtr.Zero, s, 0x08000100);   // UTF-8
         }
     }
+#endif
 }
