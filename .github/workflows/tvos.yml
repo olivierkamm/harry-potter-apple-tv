@@ -22,7 +22,7 @@ jobs:
       - name: .NET with the tvOS workload for Xcode 27.2
         run: |
           printf '%s\n' '{"sdk":{"version":"11.0.101","rollForward":"disable"}}' > global.json
-          sudo dotnet workload install tvos --version 11.0.101.1
+          dotnet workload install tvos --version 11.0.101.1
 
       - name: Tests without game files
         run: dotnet run --project hpengine/tests/TvosTests/TvosTests.csproj
